@@ -1,0 +1,42 @@
+micronaut:
+  application:
+    name: fbjs-full
+  serde:
+    serialization:
+      inclusion: NON_NULL
+  server:
+    port: ${FBJS_PORT:8080}
+    netty:
+      max-initial-line-length: 8192
+  executors:
+    blocking:
+      type: thread_per_task
+      virtual: true
+  router:
+    static-resources:
+      embedded:
+        enabled: ${FBJS_EMBEDDED_STATIC_ENABLED:true}
+        mapping: /**
+        paths:
+          - classpath:static
+      external:
+        enabled: ${FBJS_STATIC_ENABLED:false}
+        mapping: /**
+        paths:
+          - file:${FBJS_STATIC_DIR:./frontend/dist}
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false
+    details-visible: ANONYMOUS
+
+fbjs:
+  arena:
+    nb-slots: 12
+    max-players-per-slot: 5
+    default-username: Anonymous
+    default-slot-title: "Pas d'inspiration"
+    min-username-length: 2
+    max-username-length: 16
+    max-title-length: 16

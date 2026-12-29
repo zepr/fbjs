@@ -1,4 +1,4 @@
-# fbjs 0.2 beta
+# fbjs 0.8 TS
 
 Version javascript de [Frozen Bubble v2.2.0](http://www.frozen-bubble.org/).
 Cette version est directement jouable [en ligne](https://zepr.fr/fb/). 
@@ -6,10 +6,9 @@ Cette version est directement jouable [en ligne](https://zepr.fr/fb/).
 
 ## Notes de version
 
-Poursuite de la réécriture. Cette version est maintenant très différente de la précédente version. La version alpha était utilisée pour tester différents concepts, elle n'embarquait que très peu de bibliothèques (Log4j et JUnit). Cette version utilise désormais Spring Boot, mais doit être considérée comme "Work in progress" :
-* L'intégration avec Spring Boot n'est pas encore complète
-* La gestion des mécanismes de synchronisation est à revoir entièrement
-* Le refactoring des tests est incomplet, le package ne sera pas mis en ligne pour le moment
+Nouvelle révision, le front utilise désormais vue3, le back utilise Micronaut 5 avec une cible d'exécution en Java 25
+
+Cette version est à nouveau très différente de la précédente version, mais se stabilise.
 
 ## Qu'est-ce que c'est?
 
@@ -20,19 +19,19 @@ Cette version propose différents modes
 
 100 niveaux de difficulté progressive pour apprendre à maîtriser le jeu 
 
-![Mode Solo](src/main/resources/static/fb_solo.jpg?raw=true "Mode Solo")
+![Mode Solo](frontend/public/fb_solo.jpg?raw=true "Mode Solo")
 
 ### Jeu local
 
 A deux sur le même clavier ou seul contre l'ordinateur 
 
-![Mode Local](src/main/resources/static/fb_local.jpg?raw=true "Mode Local")
+![Mode Local](frontend/public/fb_local.jpg?raw=true "Mode Local")
 
 ### Jeu réseau
 
 Le mode ultime, jusqu'à 5 joueurs en réseau
 
-![Mode Réseau](src/main/resources/static/fb_multi.jpg?raw=true "Mode Réseau")
+![Mode Réseau](frontend/public/fb_multi.jpg?raw=true "Mode Réseau")
 
 ## Utilisation
 
@@ -43,7 +42,7 @@ Le serveur peut être démarré de plusieurs façons. Dans chaque cas, le jeu es
 Dans le répertoire du projet, exécuter
 
 ``` shell
-mvn spring-boot:run
+mvn mn:run
 ```
 
 ### Maven - fat jar
@@ -68,7 +67,7 @@ java -jar fbjs-<version>.jar
 
 ### Docker
 
-Un fichier dockerfile est présent à la racine du projet. Il reconstruit le serveur à partir des sources [github.com](https://github.com/zepr/fbjs).
+Un fichier dockerfile est présent à la racine du projet. Il reconstruit le serveur sous la forme d'une image native à partir des sources locales.
 
 #### Construction de l'image
 
