@@ -75,6 +75,30 @@ public class WebSocketSessionRegistry {
                 .then();
     }
 
+    public void pingOpenSessions(String channel) {
+        Map<String, WebSocketSession> sessions = mapFor(channel);
+        if (sessions.isEmpty()) {
+            return;
+        }
+        byte[] payload = new byte[0];
+        for (WebSocketSession session : sessions.values()) {
+            if (!session.isOpen()) {
+                continue;
+            }
+            try {
+                session.sendPingAsync(payload).whenComplete((ignored, error) -> {
+                    if (error != null) {
+                        log.debug("[{} id={}] Echec du ping WebSocket: {}",
+                                channel, session.getId(), error.getMessage());
+                    }
+                });
+            } catch (Exception e) {
+                log.debug("[{} id={}] Erreur envoi ping WebSocket: {}",
+                        channel, session.getId(), e.getMessage());
+            }
+        }
+    }
+
     private Map<String, WebSocketSession> mapFor(String channel) {
         return switch (channel) {
             case CHANNEL_ARENA -> arenaSessions;

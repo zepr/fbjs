@@ -95,6 +95,7 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   let activeSlot: ActiveSlotContext | null = null;
   let playerBadgeTimer: number | null = null;
   let gameInProgress = false;
+  let disposed = false;
 
   // Badge "Connecté en tant que"
   const playerBadge = document.createElement('div');
@@ -415,7 +416,15 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
       arenaClient.send({ cmd: 'connect', name: playerName });
     },
     onClose: () => {
-      // Déconnexion normale au démontage ou perte serveur
+      if (disposed) {
+        return;
+      }
+      // Le serveur libère le salon associé à la session Arena fermée : on réinitialise l'état local
+      if (!gameInProgress) {
+        setPopupOpen(createPopup, false);
+        setPopupOpen(joinPopup, false);
+        activeSlot = null;
+      }
     },
     onError: (msg) => {
       toast.show(msg);
@@ -444,10 +453,16 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
 
       if (slotEntry.state === 'empty') {
         activeSlot = { id: i, owner: false, color: selectedColor };
-        arenaClient.send({ cmd: 'own', idx: String(i) });
+        if (!arenaClient.send({ cmd: 'own', idx: String(i) })) {
+          activeSlot = null;
+          arenaClient.reconnectNow();
+        }
       } else if (slotEntry.state === 'join') {
         activeSlot = { id: i, owner: false, color: selectedColor };
-        arenaClient.send({ cmd: 'join', idx: String(i) });
+        if (!arenaClient.send({ cmd: 'join', idx: String(i) })) {
+          activeSlot = null;
+          arenaClient.reconnectNow();
+        }
       } else {
         toast.show('Ce salon n’est pas accessible.');
       }
@@ -499,11 +514,19 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   });
 
   createClose.addEventListener('click', () => {
-    arenaClient.send({ cmd: 'dismiss' });
+    if (!arenaClient.send({ cmd: 'dismiss' })) {
+      setPopupOpen(createPopup, false);
+      activeSlot = null;
+      arenaClient.reconnectNow();
+    }
   });
 
   joinClose.addEventListener('click', () => {
-    arenaClient.send({ cmd: 'dismiss' });
+    if (!arenaClient.send({ cmd: 'dismiss' })) {
+      setPopupOpen(joinPopup, false);
+      activeSlot = null;
+      arenaClient.reconnectNow();
+    }
   });
 
   startAction.addEventListener('click', () => {
@@ -526,6 +549,7 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
       setPopupOpen(loginPopup, true);
     },
     dispose(): void {
+      disposed = true;
       if (playerBadgeTimer !== null) {
         window.clearTimeout(playerBadgeTimer);
         playerBadgeTimer = null;

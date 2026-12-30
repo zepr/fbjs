@@ -1,6 +1,7 @@
 package fr.zepr.fb.infrastructure;
 
 import fr.zepr.fb.infrastructure.adapter.in.websocket.dto.ArenaAckDto;
+import fr.zepr.fb.infrastructure.adapter.out.websocket.WebSocketSessionRegistry;
 import io.micronaut.http.uri.UriBuilder;
 import io.micronaut.json.JsonMapper;
 import io.micronaut.runtime.server.EmbeddedServer;
@@ -25,6 +26,35 @@ class ArenaWebSocketIntegrationTest {
 
     @Inject
     JsonMapper jsonMapper;
+
+    @Inject
+    WebSocketSessionRegistry sessionRegistry;
+
+    @Test
+    void keepAlivePingDoesNotBreakOpenArenaSession() throws Exception {
+        URI arenaUri = UriBuilder.of(server.getURI())
+                .scheme("ws")
+                .path("/fb/multi/websocket/arena")
+                .build();
+
+        try (TestWebSocketClient client = Mono.from(
+                webSocketClient.connect(TestWebSocketClient.class, arenaUri)
+        ).block()) {
+            assertThat(client).isNotNull();
+            client.awaitOpen();
+
+            client.sendText("{\"cmd\":\"connect\",\"name\":\"KeepAlive\"}");
+            ArenaAckDto connectAck = jsonMapper.readValue(client.nextMessage(), ArenaAckDto.class);
+            assertThat(connectAck.success()).isTrue();
+
+            sessionRegistry.pingOpenSessions(WebSocketSessionRegistry.CHANNEL_ARENA);
+            Thread.sleep(150);
+
+            client.sendText("{\"cmd\":\"list\"}");
+            String listMsg = client.nextMessage();
+            assertThat(listMsg).contains("\"cmd\":\"list\"");
+        }
+    }
 
     @Test
     void supportsFullArenaLobbyFlowAndRejectsInvalidCommands() throws Exception {
