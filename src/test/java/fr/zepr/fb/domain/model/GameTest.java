@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GameTest {
 
     private static final GameBoardInit BOARD = new GameBoardInit(
-            2, 5, List.of("12345678", "1234567", "12345678", "1234567", "12345678")
+            2, 5, List.of("12345678", "1234567", "12345678", "1234567", "12345678"), 42L
     );
 
     @Test

@@ -1,5 +1,6 @@
 import { generateLocalPattern } from '../core/grid';
 import { FAMOUS_ROBOTS } from '../core/levels';
+import { generateSeed } from '../core/rng';
 import { randomBubbleColor } from '../core/types';
 import { GameScreen } from '../game/game-screen';
 import { LocalGameTransport } from '../network/game-transport';
@@ -132,6 +133,7 @@ export function createLocalView(overlay: GameOverlayHost, toast: ToastManager): 
           nextBall: randomBubbleColor(),
           pattern: generateLocalPattern(),
           chain: false,
+          seed: generateSeed(),
         },
         transport,
         (msg) => {

@@ -84,7 +84,7 @@ class GameApplicationServiceTest {
                         List.of(new HumanEntry(owner, "Alice"), new HumanEntry(guest, "Bob")),
                         null
                 ),
-                new GameBoardInit(1, 2, List.of("12345678", "1234567", "12345678", "1234567", "12345678"))
+                new GameBoardInit(1, 2, List.of("12345678", "1234567", "12345678", "1234567", "12345678"), 101L)
         );
         gameRepository.registerGame(game);
 
@@ -124,7 +124,7 @@ class GameApplicationServiceTest {
                         List.of(new HumanEntry(owner, "Alice"), new HumanEntry(guest, "Bob")),
                         null
                 ),
-                new GameBoardInit(3, 4, List.of("12345678", "1234567", "12345678", "1234567", "12345678"))
+                new GameBoardInit(3, 4, List.of("12345678", "1234567", "12345678", "1234567", "12345678"), 202L)
         );
         gameRepository.registerGame(game);
 

@@ -79,6 +79,7 @@ export interface GameConfig {
   readonly nextBall: BubbleColor;
   readonly pattern: readonly string[];
   readonly chain: boolean;
+  readonly seed?: number;
   readonly level?: number;
   readonly soloLevels?: readonly (readonly string[])[];
 }
@@ -123,6 +124,7 @@ export interface GameConfigServerMessage {
   readonly currentBall: BubbleColor;
   readonly nextBall: BubbleColor;
   readonly pattern: readonly string[];
+  readonly seed?: number;
 }
 
 export interface GameStartServerMessage {

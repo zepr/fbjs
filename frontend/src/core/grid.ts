@@ -4,6 +4,7 @@ import {
   GRID_VISIBLE_ROWS,
   LOSE_ROW,
 } from './constants';
+import type { RngFn } from './rng';
 import type {
   BubbleColor,
   BubbleGrid,
@@ -183,11 +184,11 @@ export function generateLocalPattern(): string[] {
 }
 
 /** Génère une nouvelle ligne de descente aléatoire pour le mode multijoueur/local. */
-export function generateNewLine(odd: boolean): string {
+export function generateNewLine(odd: boolean, rng: RngFn = Math.random): string {
   const len = odd ? 8 : 7;
   let line = '';
   for (let i = 0; i < len; i++) {
-    line += String(Math.floor(Math.random() * 8) + 1);
+    line += String(Math.floor(rng() * 8) + 1);
   }
   return line;
 }

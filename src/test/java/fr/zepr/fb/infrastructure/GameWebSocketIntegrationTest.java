@@ -77,19 +77,32 @@ class GameWebSocketIntegrationTest {
                         .contains("\"type\":\"opponent\"")
                         .contains("\"currentBall\":")
                         .contains("\"nextBall\":")
-                        .contains("\"pattern\":");
+                        .contains("\"pattern\":")
+                        .contains("\"seed\":");
 
                 game2.sendText("{\"type\":\"srv::\",\"cmd\":\"connect\",\"token\":\"" + token2 + "\"}");
                 String cfg2 = game2.nextMessage();
-                assertThat(cfg2).contains("\"cmd\":\"config\"");
+                assertThat(cfg2).contains("\"cmd\":\"config\"").contains("\"seed\":");
+
+                long seed1 = jsonMapper.readValue(cfg1, java.util.Map.class) instanceof java.util.Map<?, ?> m1
+                        ? ((Number) m1.get("seed")).longValue()
+                        : -1L;
+                long seed2 = jsonMapper.readValue(cfg2, java.util.Map.class) instanceof java.util.Map<?, ?> m2
+                        ? ((Number) m2.get("seed")).longValue()
+                        : -2L;
+                assertThat(seed1).isBetween(0L, 0xFFFF_FFFFL).isEqualTo(seed2);
 
                 assertThat(game1.nextMessage()).contains("\"cmd\":\"start\"");
                 assertThat(game2.nextMessage()).contains("\"cmd\":\"start\"");
 
-                // Peer relay preserves raw gameplay JSON
+                // Peer relay preserves raw gameplay JSON (including arbitrary color from an older client)
                 String firePayload = "{\"action\":\"fire\",\"token\":\"p1\",\"direction\":-15,\"nextBall\":4,\"newLine\":null,\"upLine\":null}";
                 game1.sendText(firePayload);
                 assertThat(game2.nextMessage()).isEqualTo(firePayload);
+
+                String legacyFirePayload = "{\"action\":\"fire\",\"token\":\"p2\",\"direction\":10,\"nextBall\":7,\"newLine\":null,\"upLine\":null}";
+                game2.sendText(legacyFirePayload);
+                assertThat(game1.nextMessage()).isEqualTo(legacyFirePayload);
 
                 // Bob loses -> victory p1 + slot 0 released to empty
                 game2.sendText("{\"type\":\"srv::\",\"cmd\":\"lost\",\"token\":\"p2\"}");

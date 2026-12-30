@@ -35,7 +35,8 @@ public final class GameBoardGenerator {
             row.setLength(0);
         }
 
-        return new GameBoardInit(currentBubble, nextBubble, pattern);
+        long seed = randomGenerator.nextLong() & 0xFFFF_FFFFL;
+        return new GameBoardInit(currentBubble, nextBubble, pattern, seed);
     }
 
     private int nextColor() {

@@ -140,6 +140,6 @@ export function isBubbleColor(value: unknown): value is BubbleColor {
 }
 
 /** Tire une couleur de bulle aléatoire entre 1 et 8. */
-export function randomBubbleColor(): BubbleColor {
-  return (Math.floor(Math.random() * 8) + 1) as BubbleColor;
+export function randomBubbleColor(rng: () => number = Math.random): BubbleColor {
+  return (Math.floor(rng() * 8) + 1) as BubbleColor;
 }

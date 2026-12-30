@@ -15,7 +15,8 @@ public record GameConfigResponseDto(
         int currentBall,
         int nextBall,
         @JsonInclude(JsonInclude.Include.ALWAYS)
-        List<String> pattern
+        List<String> pattern,
+        long seed
 ) {
     public static GameConfigResponseDto fromDomain(Game.GameConfigView view) {
         List<GamePlayerDto> playerDtos = view.players().stream()
@@ -27,7 +28,8 @@ public record GameConfigResponseDto(
                 playerDtos,
                 view.boardInit().currentBubble(),
                 view.boardInit().nextBubble(),
-                view.boardInit().pattern()
+                view.boardInit().pattern(),
+                view.boardInit().seed()
         );
     }
 }

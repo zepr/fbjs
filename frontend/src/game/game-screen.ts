@@ -1,5 +1,10 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from '../core/constants';
 import {
+  createSeededRng,
+  deriveRngStream,
+  RNG_STREAM_NEW_LINES,
+} from '../core/rng';
+import {
   GameStep,
   KeyBinding,
   type BoardPosition,
@@ -99,6 +104,14 @@ export class GameScreen implements GameScreenContract {
         level: levelIndex,
       };
 
+      const rngStreams =
+        !soloMode && this.config.seed !== undefined
+          ? {
+              nextBall: createSeededRng(this.config.seed),
+              newLine: deriveRngStream(this.config.seed, RNG_STREAM_NEW_LINES),
+            }
+          : undefined;
+
       const callbacks = {
         onRestartSoloLevel: (
           nextLevel: number,
@@ -122,6 +135,7 @@ export class GameScreen implements GameScreenContract {
             ),
           );
         },
+        ...(rngStreams !== undefined ? { rngStreams } : {}),
       };
 
       let playerInstance: BasePlayer;

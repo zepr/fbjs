@@ -54,6 +54,7 @@ export class ConnectScreen implements GameScreenContract {
           nextBall: msg.nextBall,
           pattern: msg.pattern,
           players: msg.players,
+          ...(msg.seed !== undefined ? { seed: msg.seed } : {}),
         };
         this.statusShadow?.setText('Connexion... OK');
         this.statusText?.setText('Connexion... OK');

@@ -28,6 +28,7 @@ import {
   markClusters,
   pickNextBubbleColor,
 } from '../../core/rules';
+import type { RngFn } from '../../core/rng';
 import {
   ControlAction,
   GameStep,
@@ -43,8 +44,14 @@ import type { GamePeerMessage } from '../../network/protocol';
 import { SOUND } from '../assets';
 import { BoardView } from '../view/board-view';
 
+export interface PlayerRngStreams {
+  readonly nextBall: RngFn;
+  readonly newLine: RngFn;
+}
+
 export interface PlayerCallbacks {
   readonly onRestartSoloLevel: (nextLevel: number, soloLevels: readonly (readonly string[])[]) => void;
+  readonly rngStreams?: PlayerRngStreams;
 }
 
 /** Logique commune de la machine à états d'un joueur (local, IA ou réseau). */
@@ -61,6 +68,8 @@ export abstract class BasePlayer {
   protected readonly view: BoardView;
   protected readonly actions: GamePeerMessage[] = [];
   protected readonly callbacks: PlayerCallbacks;
+  private readonly ballRng: RngFn;
+  private readonly newLineRng: RngFn;
 
   protected launchBall: Ball;
   protected nextBall: Ball | null;
@@ -89,6 +98,8 @@ export abstract class BasePlayer {
     this.netSend = netSend;
     this.players = players;
     this.callbacks = callbacks;
+    this.ballRng = callbacks.rngStreams?.nextBall ?? Math.random;
+    this.newLineRng = callbacks.rngStreams?.newLine ?? Math.random;
 
     this.grid = createGridFromPattern(this.gameState.pattern);
 
@@ -186,11 +197,11 @@ export abstract class BasePlayer {
 
     if (this.netSend) {
       this.gameState.launchBall = this.gameState.nextBall;
-      const picked = pickNextBubbleColor(this.grid, this.gameState.useCompressor);
+      const picked = pickNextBubbleColor(this.grid, this.gameState.useCompressor, this.ballRng);
       this.gameState.nextBall = picked ?? this.gameState.nextBall;
 
       if (this.gameState.nbBalls === BALLS_BEFORE_DROP - 1 && !this.gameState.useCompressor) {
-        this.gameState.newLine = generateNewLine(this.gameState.odd);
+        this.gameState.newLine = generateNewLine(this.gameState.odd, this.newLineRng);
       }
 
       if (this.validBalls > 0) {

@@ -17,6 +17,7 @@ class GameBoardGeneratorTest {
 
         assertThat(board.currentBubble()).isBetween(1, 8);
         assertThat(board.nextBubble()).isBetween(1, 8);
+        assertThat(board.seed()).isBetween(0L, 0xFFFF_FFFFL);
         assertThat(board.pattern()).hasSize(5);
         assertThat(board.pattern().get(0)).hasSize(8);
         assertThat(board.pattern().get(1)).hasSize(7);

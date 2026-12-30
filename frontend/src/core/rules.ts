@@ -5,6 +5,7 @@ import {
   isOddRow,
   setCell,
 } from './grid';
+import type { RngFn } from './rng';
 import type {
   BubbleColor,
   BubbleGrid,
@@ -188,9 +189,10 @@ export function findBestChainTarget(
 export function pickNextBubbleColor(
   grid: BubbleGrid,
   onlyExisting: boolean,
+  rng: RngFn = Math.random,
 ): BubbleColor | null {
   if (!onlyExisting) {
-    return randomBubbleColor();
+    return randomBubbleColor(rng);
   }
 
   const present = Array.from<boolean>({ length: 9 }).fill(false);
@@ -212,7 +214,7 @@ export function pickNextBubbleColor(
 
   let candidate: BubbleColor;
   do {
-    candidate = randomBubbleColor();
+    candidate = randomBubbleColor(rng);
   } while (!present[candidate]);
 
   return candidate;

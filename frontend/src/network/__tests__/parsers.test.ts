@@ -67,8 +67,8 @@ describe('network/parsers — ArenaHandler compatibility', () => {
 });
 
 describe('network/parsers — GameHandler compatibility', () => {
-  it('parse un message config tel que sérialisé par GameResponse', () => {
-    const raw = JSON.stringify({
+  it('parse un message config avec ou sans seed (compatibilité ancien serveur)', () => {
+    const basePayload = {
       cmd: 'config',
       chain: true,
       currentBall: 3,
@@ -78,19 +78,27 @@ describe('network/parsers — GameHandler compatibility', () => {
         { token: 'p1', name: 'Alice', type: 'player' },
         { token: 'p2', name: 'Bender', type: 'cpu' },
       ],
+    };
+
+    expect(parseGameIncomingMessage(JSON.stringify(basePayload))).toEqual(basePayload);
+
+    expect(parseGameIncomingMessage(JSON.stringify({ ...basePayload, seed: 123456 }))).toEqual({
+      ...basePayload,
+      seed: 123456,
     });
 
-    expect(parseGameIncomingMessage(raw)).toEqual({
-      cmd: 'config',
-      chain: true,
-      currentBall: 3,
-      nextBall: 7,
-      pattern: ['12345678', '1234567'],
-      players: [
-        { token: 'p1', name: 'Alice', type: 'player' },
-        { token: 'p2', name: 'Bender', type: 'cpu' },
-      ],
+    expect(parseGameIncomingMessage(JSON.stringify({ ...basePayload, seed: 0 }))).toEqual({
+      ...basePayload,
+      seed: 0,
     });
+
+    // Une seed invalide est ignorée silencieusement (repli sur Math.random)
+    expect(parseGameIncomingMessage(JSON.stringify({ ...basePayload, seed: 'invalid' }))).toEqual(
+      basePayload,
+    );
+    expect(parseGameIncomingMessage(JSON.stringify({ ...basePayload, seed: -5 }))).toEqual(
+      basePayload,
+    );
   });
 
   it('parse start, victory, defeat et disconnected (avec champs primitifs par défaut de Gson)', () => {

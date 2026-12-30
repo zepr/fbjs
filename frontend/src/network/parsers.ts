@@ -1,3 +1,4 @@
+import { isValidSeed } from '../core/rng';
 import { isBubbleColor } from '../core/types';
 import type {
   ArenaAckCommand,
@@ -198,7 +199,15 @@ export function parseGameIncomingMessage(rawJson: string): GameIncomingMessage |
           players.push(player);
         }
 
-        return {
+        const configMsg: {
+          cmd: 'config';
+          chain: boolean;
+          players: GamePlayerConfig[];
+          currentBall: typeof currentBall;
+          nextBall: typeof nextBall;
+          pattern: string[];
+          seed?: number;
+        } = {
           cmd: 'config',
           chain,
           players,
@@ -206,6 +215,13 @@ export function parseGameIncomingMessage(rawJson: string): GameIncomingMessage |
           nextBall,
           pattern,
         };
+
+        const rawSeed = parsed['seed'];
+        if (isValidSeed(rawSeed)) {
+          configMsg.seed = rawSeed;
+        }
+
+        return configMsg;
       }
       case 'start':
         return { cmd: 'start' };
