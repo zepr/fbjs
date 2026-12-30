@@ -45,7 +45,7 @@ export function createSoloView(overlay: GameOverlayHost, toast: ToastManager): V
         currentBall: randomBubbleColor(),
         nextBall: randomBubbleColor(),
         pattern: firstLevel,
-        chain: true,
+        chain: false,
         level: 0,
         soloLevels: SOLO_LEVELS,
       },

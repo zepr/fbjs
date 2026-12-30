@@ -1,6 +1,7 @@
 import { ConnectScreen } from '../game/connect-screen';
 import { ArenaWebSocketClient } from '../network/arena-client';
 import { WebSocketGameTransport } from '../network/game-transport';
+import { isSlotColor } from '../network/parsers';
 import type {
   ArenaServerMessage,
   SlotColor,
@@ -12,6 +13,52 @@ import type { ToastManager } from './helpers';
 
 const NB_SLOTS = 12;
 const MAX_PLAYERS = 5;
+const MULTI_ARENA_CONFIG_KEY = 'multi.arenaConfig';
+const MAX_TITLE_LENGTH = 16;
+
+interface ArenaFormConfig {
+  title: string;
+  color: SlotColor;
+  chain: boolean;
+  robot: boolean;
+}
+
+const DEFAULT_ARENA_CONFIG: ArenaFormConfig = {
+  title: '',
+  color: 'pink',
+  chain: true,
+  robot: false,
+};
+
+function loadArenaFormConfig(): ArenaFormConfig {
+  const raw = sessionStorage.getItem(MULTI_ARENA_CONFIG_KEY);
+  if (!raw) {
+    return { ...DEFAULT_ARENA_CONFIG };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { ...DEFAULT_ARENA_CONFIG };
+    }
+    const record = parsed as Record<string, unknown>;
+    const rawTitle = record['title'];
+    const rawColor = record['color'];
+    const rawChain = record['chain'];
+    const rawRobot = record['robot'];
+    return {
+      title: typeof rawTitle === 'string' ? rawTitle.slice(0, MAX_TITLE_LENGTH) : DEFAULT_ARENA_CONFIG.title,
+      color: isSlotColor(rawColor) ? rawColor : DEFAULT_ARENA_CONFIG.color,
+      chain: typeof rawChain === 'boolean' ? rawChain : DEFAULT_ARENA_CONFIG.chain,
+      robot: typeof rawRobot === 'boolean' ? rawRobot : DEFAULT_ARENA_CONFIG.robot,
+    };
+  } catch {
+    return { ...DEFAULT_ARENA_CONFIG };
+  }
+}
+
+function saveArenaFormConfig(config: ArenaFormConfig): void {
+  sessionStorage.setItem(MULTI_ARENA_CONFIG_KEY, JSON.stringify(config));
+}
 
 const COLOR_OPTIONS: readonly { value: SlotColor; label: string }[] = [
   { value: 'pink', label: 'Rose' },
@@ -109,11 +156,13 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   loginPopup.appendChild(loginContent);
 
   // Popup Create
+  const arenaConfig = loadArenaFormConfig();
+
   const createPopup = document.createElement('div');
   createPopup.id = 'popup-create';
   createPopup.className = 'popup';
   const createContent = document.createElement('div');
-  createContent.className = 'popup-content pink';
+  createContent.className = `popup-content ${arenaConfig.color}`;
   const createClose = document.createElement('div');
   createClose.className = 'popup-close';
   const createHeading = document.createElement('h1');
@@ -123,9 +172,14 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   titleInput.type = 'text';
   titleInput.name = 'title';
   titleInput.placeholder = 'Titre';
-  titleInput.maxLength = 16;
+  titleInput.maxLength = MAX_TITLE_LENGTH;
+  titleInput.value = arenaConfig.title;
+  titleInput.addEventListener('input', () => {
+    arenaConfig.title = titleInput.value;
+    saveArenaFormConfig(arenaConfig);
+  });
 
-  let selectedColor: SlotColor = 'pink';
+  let selectedColor: SlotColor = arenaConfig.color;
   const colorGroup = document.createElement('div');
   for (const option of COLOR_OPTIONS) {
     const radio = document.createElement('input');
@@ -136,6 +190,8 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
     radio.checked = option.value === selectedColor;
     radio.addEventListener('click', () => {
       selectedColor = option.value;
+      arenaConfig.color = option.value;
+      saveArenaFormConfig(arenaConfig);
       if (activeSlot) {
         activeSlot.color = option.value;
       }
@@ -154,7 +210,11 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   const chainInput = document.createElement('input');
   chainInput.type = 'checkbox';
   chainInput.id = 'chain';
-  chainInput.checked = true;
+  chainInput.checked = arenaConfig.chain;
+  chainInput.addEventListener('change', () => {
+    arenaConfig.chain = chainInput.checked;
+    saveArenaFormConfig(arenaConfig);
+  });
   const chainLabel = document.createElement('label');
   chainLabel.htmlFor = 'chain';
   const chainText = document.createElement('span');
@@ -164,6 +224,11 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
   const robotInput = document.createElement('input');
   robotInput.type = 'checkbox';
   robotInput.id = 'robot';
+  robotInput.checked = arenaConfig.robot;
+  robotInput.addEventListener('change', () => {
+    arenaConfig.robot = robotInput.checked;
+    saveArenaFormConfig(arenaConfig);
+  });
   const robotLabel = document.createElement('label');
   robotLabel.htmlFor = 'robot';
   const robotText = document.createElement('span');
@@ -412,12 +477,18 @@ export function createMultiView(overlay: GameOverlayHost, toast: ToastManager): 
 
   createAction.addEventListener('click', () => {
     const color = activeSlot?.color ?? selectedColor;
+    const title = titleInput.value.trim();
+    arenaConfig.title = titleInput.value;
+    arenaConfig.color = color;
+    arenaConfig.chain = chainInput.checked;
+    arenaConfig.robot = robotInput.checked;
+    saveArenaFormConfig(arenaConfig);
     arenaClient.send({
       cmd: 'set',
-      title: titleInput.value.trim(),
+      title,
       color,
-      chain: chainInput.checked,
-      robot: robotInput.checked,
+      chain: arenaConfig.chain,
+      robot: arenaConfig.robot,
     });
   });
 
