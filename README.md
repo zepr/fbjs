@@ -1,7 +1,7 @@
 # fbjs 0.8 TS
 
 Version javascript de [Frozen Bubble v2.2.0](http://www.frozen-bubble.org/).
-Cette version est directement jouable [en ligne](https://zepr.fr/fb/). 
+Cette version est directement jouable [en ligne](https://fb.zepr.fr/). 
 * Note : Il est conseillé d'avoir l'accélération matérielle activée dans le navigateur
 
 ## Notes de version
@@ -68,6 +68,7 @@ java -jar fbjs-<version>.jar
 ### Docker
 
 Un fichier dockerfile est présent à la racine du projet. Il reconstruit le serveur sous la forme d'une image native à partir des sources locales.
+Le temps de construction peut être long...
 
 #### Construction de l'image
 
