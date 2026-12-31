@@ -4,7 +4,28 @@
 # Stage 1: Extract Maven 3.9 distribution (avoids old OL8 maven RPM / extra JDK)
 FROM maven:3.9 AS maven-dist
 
-# Stage 2: Unified Maven build (Node/Vite frontend + static copy + GraalVM 25 native image)
+# Stage 2: Build frontend + pre-compress (gz/br) + encode images (WebP/AVIF)
+# Uses Debian (same family as runtime) where webp & libavif-bin are natively packaged
+# instead of OL8 where libheif is absent from standard/EPEL repos.
+FROM node:22-trixie-slim AS frontend-builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends webp libavif-bin \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --prefer-offline
+
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts frontend/vitest.config.ts frontend/eslint.config.js ./
+COPY frontend/scripts ./scripts
+COPY frontend/public ./public
+COPY frontend/src ./src
+
+RUN FBJS_REQUIRE_IMAGE_ENCODERS=true npm run build
+
+# Stage 3: GraalVM 25 native image build (reuses optimized frontend/dist from Stage 2)
 FROM ghcr.io/graalvm/native-image-community:25i6-25.0.5.1-ol8-20261124 AS native-builder
 
 COPY --from=maven-dist /usr/share/maven /usr/share/maven
@@ -13,21 +34,17 @@ ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 
 WORKDIR /workspace
 
-# Cache Maven dependencies, Node.js toolchain and npm packages
+# Cache Maven dependencies
 COPY pom.xml ./
-COPY frontend/package.json frontend/package-lock.json ./frontend/
-RUN mvn -B -q dependency:go-offline \
-    && mvn -B frontend:install-node-and-npm@install-node-and-npm frontend:npm@npm-ci
+RUN mvn -B -q dependency:go-offline
 
-# Copy frontend & backend sources and run unified native build
-COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts frontend/vitest.config.ts frontend/eslint.config.js ./frontend/
-COPY frontend/public ./frontend/public
-COPY frontend/src ./frontend/src
+# Copy optimized frontend bundle and backend sources, then build native binary
+COPY --from=frontend-builder /frontend/dist ./frontend/dist
 COPY src ./src
 
-RUN mvn -B package -Dpackaging=native-image -DskipTests -Dskip.npm.ci=true
+RUN mvn -B package -Dpackaging=native-image -DskipTests -Dskip.frontend=true
 
-# Stage 3: Minimal Debian runtime (native glibc ABI compatible with OL8 builder)
+# Stage 4: Minimal Debian runtime (native glibc ABI compatible with OL8 builder)
 FROM debian:trixie-slim
 
 RUN apt-get update \
